@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# sigmaos-dunst — notification daemon control for SigmaOS.
+# Wraps dunstctl(1): list/dismiss/count notifications, reload config,
+# set pause level.
+# Complements sigmaos-notification-send (sending) with daemon control.
+# Inspired by dunstctl(1), makoctl, and GNOME notification settings.
+#
+# Commands:
+#   sigmaos-dunst count            Number of queued notifications
+#   sigmaos-dunst list             Recent notification history
+#   sigmaos-dunst dismiss [ID|all] Dismiss one or all notifications
+#   sigmaos-dunst history          Full history
+#   sigmaos-dunst reload           Reload dunst config
+#   sigmaos-dunst pause [on|off|N] Pause notifications (on=indefinite, N=seconds)
+#   -h, --help                     Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 dunst/dunstctl missing.
+
+set -u
+PROG="sigmaos-dunst"
+DUNSTCTL="${SIGMAOS_DUNSTCTL:-dunstctl}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  count              Queued notification count
+  list               Recent notifications (id, app, summary)
+  dismiss [ID|all]   Dismiss one or all
+  history            Full history
+  reload             Reload config
+  pause [on|off|SEC] Pause notifications
+  -h, --help         Show this help
+EOF
+}
+
+have_dunstctl() {
+    command -v "$DUNSTCTL" >/dev/null 2>&1 || {
+        echo "$PROG: dunstctl not installed (sudo pacman -S dunst)" >&2; return 2; }
+}
+
+cmd_count() { have_dunstctl || return 2; "$DUNSTCTL" count 2>/dev/null || echo 0; }
+
+cmd_list() {
+    have_dunstctl || return 2
+    "$DUNSTCTL" history 2>/dev/null | tail -20
+}
+
+cmd_dismiss() {
+    have_dunstctl || return 2
+    local id="${1:-all}"
+    if [[ "$id" == "all" ]]; then
+        "$DUNSTCTL" close-all && echo "dismissed all"
+    else
+        "$DUNSTCTL" close "$id" && echo "dismissed $id"
+    fi
+}
+
+cmd_history() { have_dunstctl || return 2; "$DUNSTCTL" history 2>/dev/null; }
+cmd_reload()  { have_dunstctl || return 2; "$DUNSTCTL" reload && echo "reloaded"; }
+
+cmd_pause() {
+    have_dunstctl || return 2
+    local arg="${1:-toggle}"
+    case "$arg" in
+        on|off|toggle) "$DUNSTCTL" set-paused "$arg" ;;
+        *[!0-9]*) echo "Usage: $PROG pause [on|off|toggle|SECONDS]" >&2; return 1 ;;
+        *) "$DUNSTCTL" set-paused "$arg" && echo "paused ${arg}s" ;;
+    esac
+}
+
+case "${1:-count}" in
+    count)    cmd_count ;;
+    list)     cmd_list ;;
+    dismiss)  shift; cmd_dismiss "$@" ;;
+    history)  cmd_history ;;
+    reload)   cmd_reload ;;
+    pause)    shift; cmd_pause "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")       cmd_count ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
