@@ -11,7 +11,7 @@
 #   sigmaos-dunst dismiss [ID|all] Dismiss one or all notifications
 #   sigmaos-dunst history          Full history
 #   sigmaos-dunst reload           Reload dunst config
-#   sigmaos-dunst pause [on|off|N] Pause notifications (on=indefinite, N=seconds)
+#   sigmaos-dunst pause [on|off|toggle] Pause notifications
 #   -h, --help                     Show this help
 #
 # Exit code: 0 ok, 1 usage, 2 dunst/dunstctl missing.
@@ -29,7 +29,7 @@ Usage: $PROG <command> [args]
   dismiss [ID|all]   Dismiss one or all
   history            Full history
   reload             Reload config
-  pause [on|off|SEC] Pause notifications
+  pause [on|off|toggle] Pause notifications
   -h, --help         Show this help
 EOF
 }
@@ -61,12 +61,16 @@ cmd_reload()  { have_dunstctl || return 2; "$DUNSTCTL" reload && echo "reloaded"
 
 cmd_pause() {
     have_dunstctl || return 2
+    # dunstctl set-paused accepts only true/false/toggle — timed pauses
+    # are not supported by dunst's pause implementation.
     local arg="${1:-toggle}"
     case "$arg" in
-        on|off|toggle) "$DUNSTCTL" set-paused "$arg" ;;
-        *[!0-9]*) echo "Usage: $PROG pause [on|off|toggle|SECONDS]" >&2; return 1 ;;
-        *) "$DUNSTCTL" set-paused "$arg" && echo "paused ${arg}s" ;;
+        on|true)    arg=true ;;
+        off|false)  arg=false ;;
+        toggle)     ;;
+        *) echo "Usage: $PROG pause [on|off|toggle]" >&2; return 1 ;;
     esac
+    "$DUNSTCTL" set-paused "$arg" && echo "pause: $arg"
 }
 
 case "${1:-count}" in
