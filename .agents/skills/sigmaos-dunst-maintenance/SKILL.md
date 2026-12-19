@@ -1,6 +1,6 @@
 ---
 name: sigmaos-dunst-maintenance
-description: Maintain SigmaOS-dunst (sigmaos): Notification daemon control — dunstctl count/list/dismiss/pause.
+description: "Maintain SigmaOS-dunst (sigmaos): Notification daemon control — dunstctl count/list/dismiss/pause."
 ---
 
 # SigmaOS-dunst Maintenance & Parity Skill
