@@ -4,7 +4,7 @@ Notification daemon control — dunstctl count/list/dismiss/pause.
 
 ## Overview
 
-`SigmaOS-dunst` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-dunst` — Notification daemon control — dunstctl count/list/dismiss/pause. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
