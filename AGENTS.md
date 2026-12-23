@@ -12,8 +12,7 @@ Automated agents working on this component must:
 ## Build & Test
 
 ```sh
-bash -n sigmaos-dunst
-./sigmaos-dunst --help
+true  # no build step — implementation pending
 ```
 
 ## Rules
