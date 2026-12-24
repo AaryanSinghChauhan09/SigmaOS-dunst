@@ -1,6 +1,6 @@
 ---
 name: sigmaos-debian-mint-parity
-description: Debian trixie and Linux Mint parity rules for SigmaOS-dunst (sigmaos, Rust).
+description: Debian trixie and Linux Mint parity rules for SigmaOS-dunst (sigmaos, Shell).
 ---
 
 # SigmaOS-dunst — Debian & Linux Mint Parity Skill
