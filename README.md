@@ -2,8 +2,8 @@
 
 - **Description:** Notification daemon control — dunstctl count/list/dismiss/pause.
 - **Kind:** system_tool
-- **Language:** Shell · **Maturity:** Stable
-- **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-dunst`
+- **Language:** shell · **Maturity:** Stable
+- **Implementation:** shell tool(s): `sigmaos-dunst`
 - **Tests:** `tests/` present
 - **Provides:** `desktop`
 
@@ -16,20 +16,19 @@ sigmaos-dunst count            Number of queued notifications
   sigmaos-dunst history          Full history
   sigmaos-dunst reload           Reload dunst config
   sigmaos-dunst pause [on|off|toggle] Pause notifications
+  sigmaos-dunst status           Daemon process + socket state
+  sigmaos-dunst config-check     Validate dunstrc structure
   -h, --help                     Show this help
 
-Exit code: 0 ok, 1 usage, 2 dunst/dunstctl missing.
+Exit code: 0 ok, 1 usage, 2 dunst/dunstctl missing (status/config-check
+still work without the daemon).
 ```
 
 ## Test evidence
 
-bash -n clean; verified status/config-check/dismiss-validation on live system (dunstrc: 0 errors)
+bash -n clean; live-verified status + dunstrc config-check (section/brace validation)
 
 ## Quick start
-
-```sh
-(no build recipe — see AGENTS.md)
-```
 
 ```sh
 ./sigmaos-dunst --help
@@ -43,7 +42,8 @@ bash -n clean; verified status/config-check/dismiss-validation on live system (d
 ## Build & Test
 
 ```sh
-(no build recipe — see AGENTS.md)
+bash -n sigmaos-dunst
+./sigmaos-dunst
 ```
 
 ## Agent notes
