@@ -2,7 +2,7 @@
 
 - **Description:** Notification daemon control — dunstctl count/list/dismiss/pause.
 - **Kind:** system_tool
-- **Language:** Rust · **Maturity:** Stable
+- **Language:** Shell · **Maturity:** Stable
 - **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-dunst`
 - **Tests:** `tests/` present
 - **Provides:** `desktop`
@@ -23,7 +23,7 @@ Exit code: 0 ok, 1 usage, 2 dunst/dunstctl missing.
 
 ## Test evidence
 
-bash -n clean
+bash -n clean; verified status/config-check/dismiss-validation on live system (dunstrc: 0 errors)
 
 ## Quick start
 

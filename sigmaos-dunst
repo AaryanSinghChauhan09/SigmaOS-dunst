@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # sigmaos-dunst — notification daemon control for SigmaOS.
-# Wraps dunstctl(1): list/dismiss/count notifications, reload config,
-# set pause level.
-# Complements sigmaos-notification-send (sending) with daemon control.
+# Wraps dunstctl(1) for live daemon control (count/list/dismiss/
+# history/reload/pause) and adds local-only commands that work
+# without the daemon: status (process+socket probe), config-check
+# (dunstrc section/brace validation). Complements
+# sigmaos-notification-send (sending) with daemon control.
 # Inspired by dunstctl(1), makoctl, and GNOME notification settings.
 #
 # Commands:
@@ -12,13 +14,19 @@
 #   sigmaos-dunst history          Full history
 #   sigmaos-dunst reload           Reload dunst config
 #   sigmaos-dunst pause [on|off|toggle] Pause notifications
+#   sigmaos-dunst status           Daemon process + socket state
+#   sigmaos-dunst config-check     Validate dunstrc structure
 #   -h, --help                     Show this help
 #
-# Exit code: 0 ok, 1 usage, 2 dunst/dunstctl missing.
+# Exit code: 0 ok, 1 usage, 2 dunst/dunstctl missing (status/config-check
+# still work without the daemon).
 
 set -u
 PROG="sigmaos-dunst"
 DUNSTCTL="${SIGMAOS_DUNSTCTL:-dunstctl}"
+DUNSTRC="${SIGMAOS_DUNSTRC:-$HOME/.config/dunst/dunstrc}"
+[[ -r "$DUNSTRC" ]] || DUNSTRC="${XDG_CONFIG_HOME:-/etc/xdg}/dunst/dunstrc"
+SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/dunst.sock"
 
 usage() {
     cat <<EOF
@@ -30,6 +38,8 @@ Usage: $PROG <command> [args]
   history            Full history
   reload             Reload config
   pause [on|off|toggle] Pause notifications
+  status             Daemon process + socket state (no dunstctl needed)
+  config-check       Validate dunstrc structure (no daemon needed)
   -h, --help         Show this help
 EOF
 }
@@ -39,16 +49,80 @@ have_dunstctl() {
         echo "$PROG: dunstctl not installed (sudo pacman -S dunst)" >&2; return 2; }
 }
 
+# --- local-only commands (no daemon required) ---
+
+cmd_status() {
+    local rc=0
+    if pgrep -x dunst >/dev/null 2>&1; then
+        printf '%-14s %s\n' daemon "running (pid $(pgrep -x dunst | head -1))"
+    else
+        printf '%-14s %s\n' daemon "not running"
+        rc=1
+    fi
+    if [[ -S "$SOCK" ]]; then
+        printf '%-14s %s\n' socket "$SOCK (present)"
+    else
+        printf '%-14s %s\n' socket "$SOCK (absent)"
+        [[ $rc == 0 ]] && rc=1
+    fi
+    if command -v "$DUNSTCTL" >/dev/null 2>&1; then
+        printf '%-14s %s\n' dunstctl "available"
+    else
+        printf '%-14s %s\n' dunstctl "not installed"
+    fi
+    printf '%-14s %s\n' config "$DUNSTRC $([[ -r "$DUNSTRC" ]] && echo '(readable)' || echo '(missing)')"
+    return $rc
+}
+
+# dunstrc sections we recognize (dunst 1.9+)
+KNOWN_SECTIONS='global frame origin width height offset notification limit format origin_h offset_h progress_bar frame_width separator_height define ctx setup scripts urgency_low urgency_normal urgency_critical'
+
+cmd_config_check() {
+    [[ -r "$DUNSTRC" ]] || { echo "$PROG: dunstrc not readable: $DUNSTRC" >&2; return 2; }
+    local errs=0 warns=0 line=0 section="" brace=0
+    local l stripped
+    while IFS= read -r l; do
+        line=$((line+1))
+        stripped="${l%%#*}"   # strip comments (naive but fine for structure)
+        # section headers: [name] or [name "args"]
+        if [[ "$stripped" =~ ^[[:space:]]*\[([^]]+)\] ]]; then
+            section="${BASH_REMATCH[1]}"
+            section="${section%% *}"; section="${section%%\"*}"
+            section=$(echo "$section" | tr -d '[:space:]')
+            local known=0 k
+            for k in $KNOWN_SECTIONS; do [[ "$section" == "$k" ]] && known=1; done
+            if [[ $known == 0 ]]; then
+                echo "warn:$line: unknown section [$section]" >&2; warns=$((warns+1))
+            fi
+        fi
+        # brace balance per logical line (dunstrc uses { } blocks)
+        local opens closes
+        opens=$(grep -o '{' <<<"$stripped" | wc -l)
+        closes=$(grep -o '}' <<<"$stripped" | wc -l)
+        brace=$((brace + opens - closes))
+        [[ $brace -lt 0 ]] && { echo "error:$line: unbalanced '}'" >&2; errs=$((errs+1)); brace=0; }
+    done < "$DUNSTRC"
+    [[ $brace -ne 0 ]] && { echo "error: unbalanced braces at EOF (depth $brace)" >&2; errs=$((errs+1)); }
+    echo "$DUNSTRC: $line lines, $errs error(s), $warns warning(s)"
+    [[ $errs -gt 0 ]] && return 1
+    return 0
+}
+
+# --- dunstctl delegates ---
+
 cmd_count() { have_dunstctl || return 2; "$DUNSTCTL" count 2>/dev/null || echo 0; }
 
 cmd_list() {
     have_dunstctl || return 2
-    "$DUNSTCTL" history 2>/dev/null | tail -20
+    "$DUNSTCTL" history 2>/dev/null | tail -20 | \
+    awk '{printf "%4d  %s\n", NR, $0}'
 }
 
 cmd_dismiss() {
-    have_dunstctl || return 2
     local id="${1:-all}"
+    [[ "$id" =~ ^[0-9]+$ || "$id" == "all" ]] || {
+        echo "$PROG: dismiss needs numeric ID or 'all'" >&2; return 1; }
+    have_dunstctl || return 2
     if [[ "$id" == "all" ]]; then
         "$DUNSTCTL" close-all && echo "dismissed all"
     else
@@ -80,6 +154,8 @@ case "${1:-count}" in
     history)  cmd_history ;;
     reload)   cmd_reload ;;
     pause)    shift; cmd_pause "$@" ;;
+    status)   cmd_status ;;
+    config-check|check) cmd_config_check ;;
     -h|--help|help) usage; exit 0 ;;
     "")       cmd_count ;;
     *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;

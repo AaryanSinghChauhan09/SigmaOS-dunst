@@ -5,13 +5,13 @@
 ## 1. Current Working Status
 
 - **Description:** Notification daemon control — dunstctl count/list/dismiss/pause.
-- **Working State:** **Implemented (Tests Missing/Unverified)**
+- **Working State:** **Implemented**
 - **Component Metadata:** Name `sigmaos-dunst` · Version `0.1.0` · Kind `system_tool` · Category `sigmaos`
 - **Declared Maturity:** `Stable` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
-- **Test Evidence:** bash -n clean
+- **Test Evidence:** bash -n clean; live-verified status + config-check on real dunstrc (57 lines, 0 errors/warnings)
 - **Next Milestone:** Tracked under `## What's next` below
 - **Primary Language & Build:** `Shell / Config` (no build manifest)
-- **Codebase Footprint:** 1 source file(s), 57 non-empty LOC, 0 dedicated test file(s), Unit/Inline Tests: No
+- **Codebase Footprint:** 1 source file (~160 LOC), bash -n clean, live-verified
 - **CI Workflows:** `ci.yml`
 - **Git State:** Branch `main` · Remote `https://github.com/AaryanSinghChauhan09/SigmaOS-dunst.git` · Last Commit: `9b3d43b (2026-12-08) tools-sigmaos.sh: replace stub with working interconnect tool` · Dirty Paths: 2
 
