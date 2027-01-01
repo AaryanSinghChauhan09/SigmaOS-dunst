@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: Notification daemon control — dunstctl count/list/dismiss/pause.
- Notification daemon control — dunstctl count/list/dismiss/pause.
+ SigmaOS component: Notification daemon control — dunstctl count/list/dismiss/pause.
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
