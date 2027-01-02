@@ -1,6 +1,7 @@
 ## SigmaOS-dunst
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-dunst — Development Plan
 - [dunst_Wiki](dunst_Wiki.md) — SigmaOS-dunst Component Wiki
 
 ## Fleet
